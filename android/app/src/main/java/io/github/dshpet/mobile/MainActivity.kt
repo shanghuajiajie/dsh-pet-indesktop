@@ -61,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import io.github.dshpet.mobile.ui.AlarmSection
 import io.github.dshpet.mobile.ui.AppearanceSection
 import io.github.dshpet.mobile.ui.ClickSoundSection
 import io.github.dshpet.mobile.ui.CollisionSection
@@ -215,6 +216,7 @@ class MainActivity : ComponentActivity() {
                         failed = previewState == ClickAudio.State.ERROR || audioError)
                     CompanionSection(options, runtime.companions) { save(it) }
                     CollisionSection(options) { save(it) }
+                    AlarmSection()
                     HorizontalDivider()
                     TextButton(onClick = { resetConfirmation = true }) {
                         Icon(Icons.Default.Refresh, null)

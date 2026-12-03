@@ -69,6 +69,7 @@ private const val ALARM_LEAD_MINUTES = 10L
 class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, PetView.Listener {
     companion object {
         const val START = "pet.START"
+        const val PREVIEW_ALARM = "io.github.dshpet.mobile.PREVIEW_ALARM"
         const val PAUSE = "pet.PAUSE"
         const val RESUME = "pet.RESUME"
         const val STOP = "pet.STOP"
@@ -185,6 +186,7 @@ class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, Pe
                 exitAllCompanions()
                 reloadOptions()
             }
+            PREVIEW_ALARM -> if (started) announceNextAlarm(preview = true)
             SPAWN -> if (started) spawnCompanion()
             EXIT -> if (started) petMap[0]?.let { exitCompanion(it) }
             else -> if (!started) stopSelf()
@@ -461,14 +463,21 @@ class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, Pe
     override fun effectivePhrases(): List<String> =
         PhraseBook.resolve(settings.phrases, catalog.phrases)
 
-    /** Ten minutes before the phone's next alarm the mother bubbles a countdown. */
-    private fun announceNextAlarm() {
+    /** Ten minutes before the phone's next alarm the mother bubbles a countdown.
+     *  `preview` skips the ten-minute gate so the settings screen can test it. */
+    private fun announceNextAlarm(preview: Boolean = false) {
         if (!started) return
         val pet = petMap[0] ?: return
-        val next = AlarmBridge.next(this) ?: return
-        if (next.triggerTime == announcedAlarm) return
-        if (next.minutesLeft > ALARM_LEAD_MINUTES) return
-        announcedAlarm = next.triggerTime
+        val next = AlarmBridge.next(this)
+        if (next == null) {
+            if (preview) showPhrase(pet, "现在没有闹钟", 4000L)
+            return
+        }
+        if (!preview) {
+            if (next.triggerTime == announcedAlarm) return
+            if (next.minutesLeft > ALARM_LEAD_MINUTES) return
+            announcedAlarm = next.triggerTime
+        }
         val text = if (next.minutesLeft <= 0L) "闹钟就要响了" else {
             "还有 ${next.minutesLeft} 分钟到 ${AlarmBridge.clockText(next.triggerTime)}"
         }
