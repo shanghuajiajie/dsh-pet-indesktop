@@ -35,10 +35,10 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-36" > /dev/null
           ls "$ANDROID_HOME/platforms" | tail -3
 
-      - name: Install Pillow
+      - name: Install Python deps
         run: |
-          python3 -m pip install --break-system-packages pillow
-          python -m pip install --break-system-packages pillow 2>/dev/null || true
+          python3 -m pip install --break-system-packages pillow PySide6
+          python -m pip install --break-system-packages pillow PySide6 2>/dev/null || true
 
       - name: Build debug APK
         working-directory: android
