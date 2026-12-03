@@ -55,6 +55,12 @@ import java.io.PrintWriter
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** How often the overlay looks at the phone's next alarm. */
+private const val ALARM_CHECK_MS = 30_000L
+
+/** How many minutes ahead the pet starts counting down. */
+private const val ALARM_LEAD_MINUTES = 10L
+
 /**
  * The single in-process overlay host. It owns the pets (0 is the mother, 1..4
  * are baby whales), their windows, the shared decoder and the module registry;
@@ -118,6 +124,17 @@ class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, Pe
     }
 
     private val handler = Handler(Looper.getMainLooper())
+
+    /** The alarm this pet has already announced; the system only reports the
+     *  next alarm, so after it rings the value moves on by itself. */
+    private var announcedAlarm = 0L
+
+    private val alarmCheck = object : Runnable {
+        override fun run() {
+            announceNextAlarm()
+            handler.postDelayed(this, ALARM_CHECK_MS)
+        }
+    }
     private lateinit var windows: WindowManager
     private lateinit var preferences: PetPreferences
     private lateinit var catalog: AssetCatalog
@@ -198,6 +215,8 @@ class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, Pe
             petMap[0] = mother
             started = true
             restoreCompanions()
+            handler.removeCallbacks(alarmCheck)
+            handler.postDelayed(alarmCheck, ALARM_CHECK_MS)
             registry = ModuleRegistry(this, MODULE_FACTORIES).also { it.apply() }
             preferences.subscribe(preferenceListener)
             ContextCompat.registerReceiver(this, screenReceiver, IntentFilter().apply {
@@ -441,6 +460,20 @@ class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, Pe
 
     override fun effectivePhrases(): List<String> =
         PhraseBook.resolve(settings.phrases, catalog.phrases)
+
+    /** Ten minutes before the phone's next alarm the mother bubbles a countdown. */
+    private fun announceNextAlarm() {
+        if (!started) return
+        val pet = petMap[0] ?: return
+        val next = AlarmBridge.next(this) ?: return
+        if (next.triggerTime == announcedAlarm) return
+        if (next.minutesLeft > ALARM_LEAD_MINUTES) return
+        announcedAlarm = next.triggerTime
+        val text = if (next.minutesLeft <= 0L) "闹钟就要响了" else {
+            "还有 ${next.minutesLeft} 分钟到 ${AlarmBridge.clockText(next.triggerTime)}"
+        }
+        showPhrase(pet, text, 6000L)
+    }
 
     override fun showPhrase(pet: PetHandle, text: String, durationMs: Long) {
         if (!started || userPaused) return

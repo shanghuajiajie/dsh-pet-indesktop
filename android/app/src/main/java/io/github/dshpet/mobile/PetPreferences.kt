@@ -20,6 +20,7 @@ data class PetOptions(
     val companions: Boolean = true,
     val collision: Boolean = true,
     val collisionRestitution: Float = DEFAULT_RESTITUTION,
+    val deepSeekKey: String = "",
 ) {
     companion object {
         const val DEFAULT_MIN_SECONDS = 20f
@@ -90,12 +91,13 @@ class PetPreferences(context: Context) {
         private const val KEY_COMPANION_LAYOUT = "companionLayout"
         private const val KEY_COLLISION = "collision"
         private const val KEY_COLLISION_RESTITUTION = "collisionRestitution"
+        private const val KEY_DEEPSEEK_KEY = "deepSeekKey"
         private const val KEY_POSITION_X = "x"
         private const val KEY_POSITION_Y = "y"
 
         val WATCHED_KEYS = setOf(KEY_SIZE, KEY_WANDER, KEY_SPEECH, KEY_PHRASES, KEY_SPEECH_MIN,
             KEY_SPEECH_MAX, KEY_SPEECH_SECONDS, KEY_CLICK_SOUND, KEY_CLICK_VOLUME, KEY_CLICK_URI,
-            KEY_COMPANIONS, KEY_COLLISION, KEY_COLLISION_RESTITUTION)
+            KEY_COMPANIONS, KEY_COLLISION, KEY_COLLISION_RESTITUTION, KEY_DEEPSEEK_KEY)
     }
 
     private val prefs = context.getSharedPreferences("pet", Context.MODE_PRIVATE)
@@ -115,6 +117,7 @@ class PetPreferences(context: Context) {
         collision = prefs.getBoolean(KEY_COLLISION, true),
         collisionRestitution = prefs.getFloat(KEY_COLLISION_RESTITUTION,
             PetOptions.DEFAULT_RESTITUTION),
+        deepSeekKey = prefs.getString(KEY_DEEPSEEK_KEY, "").orEmpty(),
     ).normalized()
 
     fun save(options: PetOptions) {
@@ -133,6 +136,7 @@ class PetPreferences(context: Context) {
             .putBoolean(KEY_COMPANIONS, normalized.companions)
             .putBoolean(KEY_COLLISION, normalized.collision)
             .putFloat(KEY_COLLISION_RESTITUTION, normalized.collisionRestitution)
+            .putString(KEY_DEEPSEEK_KEY, normalized.deepSeekKey)
             .apply()
     }
 
